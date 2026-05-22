@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Markdown Editor — Tool Pro{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+    .editor-pane { font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+    .preview-pane h1 { font-size: 1.8rem; font-weight: 700; margin: 1rem 0 0.5rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.3rem; }
+    .preview-pane h2 { font-size: 1.4rem; font-weight: 600; margin: 0.8rem 0 0.4rem; border-bottom: 1px solid #f3f4f6; padding-bottom: 0.2rem; }
+    .preview-pane h3 { font-size: 1.15rem; font-weight: 600; margin: 0.6rem 0 0.3rem; }
+    .preview-pane p { margin: 0.5rem 0; line-height: 1.7; }
+    .preview-pane pre { background: #f3f4f6; padding: 16px; border-radius: 8px; overflow-x: auto; }
+    .preview-pane code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+    .preview-pane blockquote { border-left: 4px solid #d946ef; padding-left: 16px; margin: 0.5rem 0; color: #666; font-style: italic; }
+    .preview-pane table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+    .preview-pane th, .preview-pane td { border: 1px solid #e5e7eb; padding: 8px 12px; text-align: left; }
+    .preview-pane th { background: #f9fafb; font-weight: 600; }
+    .preview-pane a { color: #d946ef; text-decoration: underline; }
+    .preview-pane img { max-width: 100%; border-radius: 8px; }
+    .preview-pane ul, .preview-pane ol { margin: 0.5rem 0; padding-left: 1.5rem; }
+    .preview-pane hr { border: none; border-top: 1px solid #e5e7eb; margin: 1rem 0; }
+    .toolbar-btn { padding: 5px 10px; border-radius: 6px; font-size: 13px; color: #374151; transition: all 0.15s; }
+    .toolbar-btn:hover { background: #f3f4f6; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <div class="flex items-center justify-between mt-2">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Markdown Editor</h1>
+            <p class="text-gray-500 text-sm">Write markdown with live preview and a Medium-like toolbar. Export to PDF or DOCX.</p>
+        </div>
+        <div class="flex gap-2 flex-shrink-0">
+            <button id="exportPdfBtn" class="px-4 py-2 bg-red-500 text-white text-sm font-semibold rounded-lg hover:bg-red-600 transition"><i class="fas fa-file-pdf mr-1"></i> PDF</button>
+            <button id="exportDocxBtn" class="px-4 py-2 bg-blue-500 text-white text-sm font-semibold rounded-lg hover:bg-blue-600 transition"><i class="fas fa-file-word mr-1"></i> DOCX</button>
+            <button id="exportHtmlBtn" class="px-4 py-2 bg-gray-600 text-white text-sm font-semibold rounded-lg hover:bg-gray-700 transition"><i class="fas fa-code mr-1"></i> HTML</button>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden file input for image uploads -->
+<input type="file" id="imageUpload" accept="image/*" class="hidden">
+
+<!-- Toolbar -->
+<div class="bg-white rounded-xl border border-gray-100 p-3 mb-3 flex flex-wrap gap-1 items-center" id="toolbar">
+    <button class="toolbar-btn font-bold" data-action="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+    <button class="toolbar-btn italic" data-action="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+    <button class="toolbar-btn" data-action="strikethrough" title="Strikethrough"><s>S</s></button>
+    <span class="w-px h-5 bg-gray-200 mx-1"></span>
+    <button class="toolbar-btn font-semibold" data-action="h1" title="Heading 1">H1</button>
+    <button class="toolbar-btn font-semibold" data-action="h2" title="Heading 2">H2</button>
+    <button class="toolbar-btn font-semibold" data-action="h3" title="Heading 3">H3</button>
+    <span class="w-px h-5 bg-gray-200 mx-1"></span>
+    <button class="toolbar-btn" data-action="link" title="Insert Link"><i class="fas fa-link"></i></button>
+    <button class="toolbar-btn" data-action="image" title="Insert Image"><i class="fas fa-image"></i></button>
+    <button class="toolbar-btn" data-action="code" title="Inline Code"><i class="fas fa-code"></i></button>
+    <button class="toolbar-btn" data-action="codeblock" title="Code Block"><i class="fas fa-file-code"></i></button>
+    <span class="w-px h-5 bg-gray-200 mx-1"></span>
+    <button class="toolbar-btn" data-action="ul" title="Bullet List"><i class="fas fa-list-ul"></i></button>
+    <button class="toolbar-btn" data-action="ol" title="Numbered List"><i class="fas fa-list-ol"></i></button>
+    <button class="toolbar-btn" data-action="quote" title="Blockquote"><i class="fas fa-quote-right"></i></button>
+    <button class="toolbar-btn" data-action="hr" title="Horizontal Rule"><i class="fas fa-minus"></i></button>
+    <button class="toolbar-btn" data-action="table" title="Table"><i class="fas fa-table"></i></button>
+    <span class="w-px h-5 bg-gray-200 mx-1"></span>
+    <button class="toolbar-btn" data-action="view" title="Toggle view" id="viewToggle"><i class="fas fa-columns"></i></button>
+</div>
+
+<!-- Editor + Preview -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4" id="editorGrid">
+    <div class="bg-white rounded-xl border border-gray-100 overflow-hidden">
+        <div class="px-4 py-2 bg-gray-50 border-b border-gray-100 text-xs text-gray-400 font-medium">MARKDOWN</div>
+        <textarea id="editor" placeholder="# Start writing...
+Enter your markdown here. Use the toolbar above or type directly.
+
+## Formatting
+**bold**, *italic*, ~~strikethrough~~
+
+## Links & Images
+[link text](https://example.com)
+![alt text](https://example.com/image.jpg)
+
+## Code
+Inline `code` or code blocks:
+
+```python
+print('hello world')
+```
+
+## Lists
+- bullet
+- items
+
+1. numbered
+2. list
+
+> Blockquotes are great for callouts
+
+---
+Horizontal rule above. Happy writing!" class="editor-pane w-full p-4 text-sm resize-none focus:outline-none" style="min-height: 500px;"></textarea>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 overflow-hidden" id="previewCol">
+        <div class="px-4 py-2 bg-gray-50 border-b border-gray-100 text-xs text-gray-400 font-medium">PREVIEW</div>
+        <div id="preview" class="preview-pane p-4 min-h-[500px] prose max-w-none"></div>
+    </div>
+</div>
+
+<div class="mt-4 flex items-center gap-3 text-xs text-gray-400">
+    <span id="wordCount">0 words</span>
+    <span>·</span>
+    <span id="charCount">0 chars</span>
+    <span>·</span>
+    <span id="lineCount">0 lines</span>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const editor = document.getElementById('editor');
+const preview = document.getElementById('preview');
+const viewToggle = document.getElementById('viewToggle');
+const previewCol = document.getElementById('previewCol');
+const grid = document.getElementById('editorGrid');
+let splitView = true;
+
+// Load demo content
+if (!editor.value) {
+    editor.value = '# Welcome to Markdown Editor\n\nStart writing **markdown** here with a Medium-like toolbar.\n\n## Features\n\n- **Live preview** as you type\n- Formatting toolbar\n- Export to **PDF**, **DOCX**, or **HTML**\n\n---\n\n> Pro tip: Use `Ctrl+B` for bold, `Ctrl+I` for italic.\n\n```python\n# even code blocks work\nprint("hello world!")\n```\n\nEnjoy!';
+}
+
+function updatePreview() {
+    preview.innerHTML = marked.parse(editor.value);
+    const text = editor.value;
+    document.getElementById('wordCount').textContent = text.trim() ? text.trim().split(/\s+/).length + ' words' : '0 words';
+    document.getElementById('charCount').textContent = text.length + ' chars';
+    document.getElementById('lineCount').textContent = text.split('\n').length + ' lines';
+}
+
+editor.addEventListener('input', updatePreview);
+
+// View toggle
+viewToggle.addEventListener('click', () => {
+    splitView = !splitView;
+    if (splitView) {
+        grid.className = 'grid grid-cols-1 lg:grid-cols-2 gap-4';
+        previewCol.classList.remove('hidden');
+        viewToggle.innerHTML = '<i class="fas fa-columns"></i>';
+    } else {
+        grid.className = 'grid grid-cols-1 gap-4';
+        previewCol.classList.add('hidden');
+        viewToggle.innerHTML = '<i class="fas fa-eye"></i>';
+    }
+});
+
+// Toolbar actions
+document.querySelectorAll('.toolbar-btn[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const action = btn.dataset.action;
+        if (action === 'view') return;
+        const ta = editor;
+        const start = ta.selectionStart, end = ta.selectionEnd;
+        const sel = ta.value.substring(start, end);
+
+        const wraps = {
+            bold: ['**', '**'], italic: ['*', '*'], strikethrough: ['~~', '~~'],
+            h1: ['# ', ''], h2: ['## ', ''], h3: ['### ', ''],
+            code: ['`', '`'], codeblock: ['\n```\n', '\n```\n'],
+            link: ['[', '](url)'],
+            quote: ['\n> ', ''], ul: ['\n- ', ''], ol: ['\n1. ', ''],
+            hr: ['\n---\n', ''],
+        };
+
+        if (wraps[action]) {
+            const [pre, post] = wraps[action];
+            if (action === 'image') {
+                // Open file picker for image upload -> base64 inline
+                const upload = document.getElementById('imageUpload');
+                upload.onchange = function() {
+                    const file = upload.files[0];
+                    if (!file || !file.type.startsWith('image/')) return;
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const alt = file.name.replace(/\.[^.]+$/, '');
+                        const md = `![${alt}](${e.target.result})`;
+                        ta.setRangeText(md, start, end, 'end');
+                        updatePreview();
+                    };
+                    reader.readAsDataURL(file);
+                    upload.value = '';
+                };
+                upload.click();
+                return;
+            } else if (action === 'link' && sel) {
+                ta.setRangeText(`${pre}${sel}${post}`, start, end, 'select');
+            } else if (['codeblock', 'quote', 'ul', 'ol', 'hr'].includes(action)) {
+                ta.setRangeText(`${pre}${sel}${post}`, start, end, 'end');
+            } else {
+                ta.setRangeText(`${pre}${sel}${post}`, start, end, sel ? 'select' : 'end');
+            }
+        } else if (action === 'table') {
+            const table = '\n| Header 1 | Header 2 | Header 3 |\n|----------|----------|----------|\n| Cell 1   | Cell 2   | Cell 3   |\n| Cell 4   | Cell 5   | Cell 6   |\n';
+            ta.setRangeText(table, start, end, 'end');
+        }
+
+        ta.focus();
+        updatePreview();
+    });
+});
+
+// Keyboard shortcuts
+editor.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'b') { e.preventDefault(); document.querySelector('[data-action="bold"]').click(); }
+        if (e.key === 'i') { e.preventDefault(); document.querySelector('[data-action="italic"]').click(); }
+    }
+});
+
+// Export
+document.getElementById('exportHtmlBtn').addEventListener('click', async () => {
+    await exportDoc('html', 'document');
+});
+
+document.getElementById('exportDocxBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('markdown', editor.value);
+    form.append('format', 'docx');
+    form.append('title', 'document');
+    const res = await fetch('/api/text/markdown-export', { method: 'POST', body: form });
+    if (!res.ok) { const err = await res.json(); alert(err.error); return; }
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'document.docx'; a.click();
+});
+
+document.getElementById('exportPdfBtn').addEventListener('click', () => {
+    const w = window.open('', '_blank', 'width=800,height=600');
+    w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Markdown Export</title>
+        <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; line-height: 1.7; color: #1a1a1a; }
+            h1 { border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+            h2 { border-bottom: 1px solid #f3f4f6; padding-bottom: 6px; }
+            pre { background: #f3f4f6; padding: 16px; border-radius: 8px; overflow-x: auto; }
+            code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+            blockquote { border-left: 4px solid #d946ef; padding-left: 16px; margin-left: 0; color: #666; font-style: italic; }
+            table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #e5e7eb; padding: 8px 12px; text-align: left; }
+            a { color: #d946ef; } img { max-width: 100%; border-radius: 8px; }
+            @media print { body { margin: 0; } }
+        </style></head><body>${marked.parse(editor.value)}</body></html>`);
+    w.document.close();
+    setTimeout(() => w.print(), 500);
+});
+
+async function exportDoc(fmt, title) {
+    const form = new FormData();
+    form.append('markdown', editor.value);
+    form.append('format', fmt);
+    form.append('title', title);
+    const res = await fetch('/api/text/markdown-export', { method: 'POST', body: form });
+    if (!res.ok) { const err = await res.json(); alert(err.error); return; }
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = title + '.' + fmt; a.click();
+}
+
+// Init
+updatePreview();
+</script>
+{% endblock %}

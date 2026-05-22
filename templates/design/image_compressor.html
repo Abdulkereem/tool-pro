@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Image Compressor — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Image Compressor</h1>
+    <p class="text-gray-500 text-sm">Reduce image file size while keeping quality. Choose your compression level and format.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Image</label>
+        <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+            <i class="fas fa-cloud-upload-alt text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm font-medium">Drop image here or click to browse</p>
+        </div>
+        <div id="preview" class="hidden mt-4"><img id="previewImg" class="max-h-48 rounded-lg mx-auto" alt="Preview"></div>
+        <div class="mt-4 space-y-3">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Quality: <span id="qualityVal">70%</span></label>
+                <input type="range" id="quality" min="10" max="100" value="70" class="w-full accent-brand-600">
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Output Format</label>
+                <select id="format" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                    <option value="jpeg">JPEG (smaller)</option>
+                    <option value="png">PNG (lossless)</option>
+                </select>
+            </div>
+        </div>
+        <button id="compressBtn" class="w-full mt-4 bg-gradient-to-r from-brand-500 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Compress Image</button>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-700 text-sm">RESULT</h3>
+            <button id="downloadBtn" class="hidden text-xs text-brand-600 hover:text-brand-700 font-medium"><i class="fas fa-download mr-1"></i> Download</button>
+        </div>
+        <div id="resultPlaceholder" class="rounded-xl bg-gray-50 h-80 flex items-center justify-center border border-dashed border-gray-200">
+            <p class="text-gray-400 text-sm">Compressed image will appear here</p>
+        </div>
+        <div id="stats" class="hidden mt-3 space-y-1 text-sm"></div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'),
+      compressBtn = document.getElementById('compressBtn'), quality = document.getElementById('quality'),
+      resultPlaceholder = document.getElementById('resultPlaceholder'), downloadBtn = document.getElementById('downloadBtn'),
+      preview = document.getElementById('preview'), previewImg = document.getElementById('previewImg'),
+      stats = document.getElementById('stats');
+let selectedFile = null;
+
+quality.addEventListener('input', () => document.getElementById('qualityVal').textContent = quality.value + '%');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    selectedFile = file; compressBtn.disabled = false;
+    const reader = new FileReader();
+    reader.onload = e => { previewImg.src = e.target.result; preview.classList.remove('hidden'); };
+    reader.readAsDataURL(file);
+}
+
+compressBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    compressBtn.disabled = true; compressBtn.innerHTML = '<span class="spinner w-4 h-4"></span> Compressing...';
+    const form = new FormData();
+    form.append('image', selectedFile);
+    form.append('quality', quality.value);
+    form.append('format', document.getElementById('format').value);
+    try {
+        const res = await fetch('/api/design/image-compressor', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        resultPlaceholder.innerHTML = `<img src="${data.image}" class="max-h-80 max-w-full rounded-lg mx-auto" id="resultImg">`;
+        stats.classList.remove('hidden');
+        stats.innerHTML = `<p class="text-green-600"><i class="fas fa-check-circle mr-1"></i> Reduced by <b>${data.savings_percent}%</b></p>
+            <p class="text-gray-500">Original: <b>${(data.original_size/1024).toFixed(1)} KB</b> &rarr; Compressed: <b>${(data.compressed_size/1024).toFixed(1)} KB</b></p>`;
+        downloadBtn.classList.remove('hidden');
+        downloadBtn.onclick = () => { const a = document.createElement('a'); a.href = data.image; a.download = 'compressed.' + document.getElementById('format').value; a.click(); };
+    } catch(e) { resultPlaceholder.innerHTML = `<p class="text-red-500 text-sm">${e.message}</p>`; }
+    compressBtn.disabled = false; compressBtn.innerHTML = 'Compress Image';
+});
+</script>
+{% endblock %}

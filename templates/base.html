@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Tool Pro{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {50:'#fdf4ff',100:'#fae8ff',200:'#f5d0fe',300:'#f0abfc',400:'#e879f9',500:'#d946ef',600:'#c026d3',700:'#a21caf',800:'#86198f',900:'#701a75'}
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        .tool-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0,0,0,0.1); }
+        .tool-card { transition: all 0.2s ease; }
+        .sidebar { transition: transform 0.3s ease; }
+        textarea:focus, input:focus, select:focus { outline: none; }
+        .spinner { border: 3px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .drop-zone { border: 2px dashed #d1d5db; transition: all 0.2s; }
+        .drop-zone:hover, .drop-zone.drag-over { border-color: #a21caf; background: #fdf4ff; }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Top Nav -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="/" class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 bg-gradient-to-br from-brand-500 to-purple-700 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-bolt text-white text-sm"></i>
+                    </div>
+                    <span class="font-bold text-xl text-gray-900">Tool<span class="text-brand-600">Pro</span></span>
+                </a>
+                <div class="flex items-center gap-4">
+                    <div class="relative hidden sm:block">
+                        <input type="text" id="searchInput" placeholder="Search tools..." class="w-64 pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 focus:bg-white focus:border-brand-300 focus:ring-2 focus:ring-brand-100 transition">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                    </div>
+                    <a href="/" class="text-sm text-gray-600 hover:text-gray-900 font-medium">All Tools</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    {% block fullwidth %}
+    <div class="flex max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 gap-8">
+        <!-- Sidebar Categories -->
+        <aside class="hidden lg:block w-56 flex-shrink-0">
+            <div class="sticky top-24 space-y-1">
+                <a href="/" class="block px-3 py-2 rounded-lg text-sm font-medium {% if not active_cat %}bg-brand-50 text-brand-700{% else %}text-gray-600 hover:bg-gray-100{% endif %} mb-3">
+                    <i class="fas fa-th-large w-5 text-center mr-1.5"></i> All Tools
+                </a>
+                {% for cat_id, cat in tools.items() %}
+                <a href="#" onclick="document.getElementById('cat-{{cat_id}}').scrollIntoView({behavior:'smooth'}); return false;" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100">
+                    <i class="fas fa-{{cat.icon}} w-5 text-center mr-1.5 text-{{cat.color}}-500"></i> {{cat.name}}
+                </a>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 min-w-0">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% endblock %}
+
+    <!-- Mobile sidebar toggle -->
+    <script>
+        document.getElementById('searchInput')?.addEventListener('input', function(e) {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('.tool-card').forEach(card => {
+                const name = card.querySelector('h3')?.textContent.toLowerCase() || '';
+                const desc = card.querySelector('p')?.textContent.toLowerCase() || '';
+                card.closest('a').style.display = (name.includes(q) || desc.includes(q)) ? '' : 'none';
+            });
+            document.querySelectorAll('.category-section').forEach(sec => {
+                const visible = sec.querySelectorAll('.tool-card').length > 0 &&
+                    Array.from(sec.querySelectorAll('.tool-card')).some(c => c.closest('a').style.display !== 'none');
+                sec.style.display = visible ? '' : 'none';
+            });
+        });
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

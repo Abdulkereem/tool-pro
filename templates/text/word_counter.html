@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Word Counter — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Word Counter</h1>
+    <p class="text-gray-500 text-sm">Count words, characters, sentences, paragraphs, and estimate reading time.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-3xl">
+    <textarea id="textInput" rows="10" placeholder="Type or paste your text here..." class="w-full border border-gray-200 rounded-xl p-4 text-sm focus:border-green-300 focus:ring-2 focus:ring-green-100 resize-y"></textarea>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+        <div class="bg-green-50 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-green-700" id="countWords">0</p>
+            <p class="text-xs text-green-600 mt-1">Words</p>
+        </div>
+        <div class="bg-blue-50 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-blue-700" id="countChars">0</p>
+            <p class="text-xs text-blue-600 mt-1">Characters</p>
+        </div>
+        <div class="bg-purple-50 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-purple-700" id="countSentences">0</p>
+            <p class="text-xs text-purple-600 mt-1">Sentences</p>
+        </div>
+        <div class="bg-amber-50 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-amber-700" id="countReadTime">0m</p>
+            <p class="text-xs text-amber-600 mt-1">Read Time</p>
+        </div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">
+        <p class="text-xs text-gray-500">Chars (no spaces): <b id="countCharsNS">0</b></p>
+        <p class="text-xs text-gray-500">Paragraphs: <b id="countParagraphs">0</b></p>
+        <p class="text-xs text-gray-500">Lines: <b id="countLines">0</b></p>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const input = document.getElementById('textInput');
+input.addEventListener('input', update);
+function update() {
+    const t = input.value;
+    document.getElementById('countWords').textContent = t.trim() ? t.trim().split(/\s+/).length : 0;
+    document.getElementById('countChars').textContent = t.length;
+    document.getElementById('countCharsNS').textContent = t.replace(/\s/g, '').length;
+    document.getElementById('countSentences').textContent = t.replace(/[!?]/g, '.').split('.').filter(s => s.trim()).length;
+    document.getElementById('countParagraphs').textContent = t.split('\n\n').filter(p => p.trim()).length;
+    document.getElementById('countLines').textContent = t.split('\n').length;
+    const words = t.trim() ? t.trim().split(/\s+/).length : 0;
+    document.getElementById('countReadTime').textContent = Math.max(1, Math.round(words / 200)) + 'm';
+}
+</script>
+{% endblock %}

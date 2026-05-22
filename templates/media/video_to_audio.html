@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Video to Audio — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Video to Audio</h1>
+    <p class="text-gray-500 text-sm">Extract audio from video files. Supports MP3, WAV, and AAC output formats.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+    <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Video</label>
+    <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone">
+        <input type="file" id="fileInput" accept="video/*" class="hidden">
+        <i class="fas fa-video text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop video here or click to browse</p>
+        <p class="text-gray-400 text-xs mt-1">MP4, MOV, AVI, MKV, WEBM — Max 50MB</p>
+    </div>
+    <div id="fileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <div class="mt-4">
+        <label class="block text-xs text-gray-500 mb-1">Output Audio Format</label>
+        <div class="flex gap-3">
+            <label class="flex items-center gap-1.5"><input type="radio" name="audioFormat" value="mp3" checked class="text-blue-600"> <span class="text-sm">MP3</span></label>
+            <label class="flex items-center gap-1.5"><input type="radio" name="audioFormat" value="wav" class="text-blue-600"> <span class="text-sm">WAV</span></label>
+            <label class="flex items-center gap-1.5"><input type="radio" name="audioFormat" value="aac" class="text-blue-600"> <span class="text-sm">AAC</span></label>
+        </div>
+    </div>
+    <button id="convertBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2" disabled>
+        <i class="fas fa-music"></i> Extract Audio
+    </button>
+    <div id="status" class="hidden mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-600 text-sm"></div>
+    <p class="text-xs text-gray-400 mt-3">Requires FFmpeg to be installed on the server.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let selectedFile = null;
+const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'),
+      convertBtn = document.getElementById('convertBtn'), fileInfo = document.getElementById('fileInfo'),
+      status = document.getElementById('status');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+    if (!file || !file.type.startsWith('video/')) return;
+    selectedFile = file; convertBtn.disabled = false;
+    fileInfo.classList.remove('hidden');
+    fileInfo.innerHTML = `<i class="fas fa-file-video mr-1"></i> ${file.name} (${(file.size/1048576).toFixed(1)} MB)`;
+}
+
+convertBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    convertBtn.disabled = true;
+    convertBtn.innerHTML = '<span class="spinner w-4 h-4"></span> Extracting audio...';
+    status.classList.remove('hidden');
+    const form = new FormData();
+    form.append('video', selectedFile);
+    form.append('format', document.querySelector('input[name="audioFormat"]:checked').value);
+    try {
+        const res = await fetch('/api/media/video-to-audio', { method: 'POST', body: form });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'audio.' + document.querySelector('input[name="audioFormat"]:checked').value; a.click();
+        status.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Audio extracted successfully!';
+    } catch(e) { status.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i> ${e.message}`; status.classList.add('text-red-600'); }
+    convertBtn.disabled = false; convertBtn.innerHTML = '<i class="fas fa-music"></i> Extract Audio';
+});
+</script>
+{% endblock %}

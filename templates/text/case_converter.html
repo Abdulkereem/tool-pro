@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Case Converter — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Case Converter</h1>
+    <p class="text-gray-500 text-sm">Convert text between various case formats — uppercase, lowercase, title, snake_case, camelCase, and more.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-3xl">
+    <textarea id="textInput" rows="6" placeholder="Type or paste your text here..." class="w-full border border-gray-200 rounded-xl p-4 text-sm focus:border-green-300 focus:ring-2 focus:ring-green-100 resize-y"></textarea>
+    <div class="flex flex-wrap gap-2 mt-3">
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="uppercase">UPPERCASE</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="lowercase">lowercase</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="title">Title Case</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="sentence">Sentence case.</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="snake">snake_case</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="camel">camelCase</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="pascal">PascalCase</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="kebab">kebab-case</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="alternating">aLtErNaTiNg</button>
+        <button class="case-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-700 hover:bg-green-100 hover:text-green-700 transition" data-case="reverse">Reverse</button>
+    </div>
+    <div class="mt-4 flex gap-3 items-start">
+        <textarea id="resultOutput" rows="6" readonly placeholder="Converted text will appear here..." class="flex-1 border border-gray-200 rounded-xl p-4 text-sm bg-gray-50 resize-y"></textarea>
+        <button id="copyBtn" class="flex-shrink-0 px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900 transition" onclick="copyResult()"><i class="fas fa-copy mr-1"></i> Copy</button>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const input = document.getElementById('textInput'), output = document.getElementById('resultOutput');
+document.querySelectorAll('.case-btn').forEach(btn => btn.addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('text', input.value);
+    form.append('to_case', btn.dataset.case);
+    const res = await fetch('/api/text/case-converter', { method: 'POST', body: form });
+    const data = await res.json();
+    output.value = data.result;
+}));
+
+function copyResult() {
+    navigator.clipboard.writeText(output.value);
+    const btn = document.getElementById('copyBtn');
+    btn.innerHTML = '<i class="fas fa-check mr-1"></i> Copied!';
+    setTimeout(() => { btn.innerHTML = '<i class="fas fa-copy mr-1"></i> Copy'; }, 1500);
+}
+</script>
+{% endblock %}

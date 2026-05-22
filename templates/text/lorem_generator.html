@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Lorem Ipsum Generator — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Lorem Ipsum Generator</h1>
+    <p class="text-gray-500 text-sm">Generate placeholder text for your designs, mockups, and layouts.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+    <div class="grid grid-cols-2 gap-4">
+        <div><label class="block text-sm font-semibold text-gray-700 mb-1">Paragraphs</label><input type="number" id="paragraphs" value="3" min="1" max="20" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-sm font-semibold text-gray-700 mb-1">Words per Paragraph</label><input type="number" id="wordsPerPara" value="50" min="10" max="200" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"></div>
+    </div>
+    <button id="generateBtn" class="w-full mt-4 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition">Generate</button>
+    <textarea id="output" rows="10" readonly class="w-full mt-4 border border-gray-200 rounded-xl p-4 text-sm bg-gray-50 resize-y"></textarea>
+    <button onclick="copyText()" class="mt-2 px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900 transition"><i class="fas fa-copy mr-1"></i> Copy</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('generateBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('paragraphs', document.getElementById('paragraphs').value);
+    form.append('words', document.getElementById('wordsPerPara').value);
+    const res = await fetch('/api/text/lorem', { method: 'POST', body: form });
+    const data = await res.json();
+    document.getElementById('output').value = data.text;
+});
+function copyText() {
+    const t = document.getElementById('output').value;
+    navigator.clipboard.writeText(t);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Age Calculator — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Age Calculator</h1>
+    <p class="text-gray-500 text-sm">Calculate exact age between two dates in years, months, and days.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-xl">
+    <div class="grid grid-cols-2 gap-4">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">Birth Date</label>
+            <input type="date" id="birthDate" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
+        </div>
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">End Date (optional)</label>
+            <input type="date" id="endDate" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
+        </div>
+    </div>
+    <button id="calcBtn" class="w-full mt-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition">Calculate Age</button>
+    <div id="result" class="hidden mt-5 grid grid-cols-3 sm:grid-cols-5 gap-3">
+        <div class="bg-amber-50 rounded-xl p-4 text-center">
+            <p class="text-3xl font-bold text-amber-700" id="years">-</p><p class="text-xs text-amber-600 mt-1">Years</p>
+        </div>
+        <div class="bg-orange-50 rounded-xl p-4 text-center">
+            <p class="text-3xl font-bold text-orange-700" id="months">-</p><p class="text-xs text-orange-600 mt-1">Months</p>
+        </div>
+        <div class="bg-yellow-50 rounded-xl p-4 text-center">
+            <p class="text-3xl font-bold text-yellow-700" id="days">-</p><p class="text-xs text-yellow-600 mt-1">Days</p>
+        </div>
+        <div class="bg-green-50 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-green-700" id="totalMonths">-</p><p class="text-xs text-green-600 mt-1">Total Months</p>
+        </div>
+        <div class="bg-blue-50 rounded-xl p-4 text-center">
+            <p class="text-2xl font-bold text-blue-700" id="totalDays">-</p><p class="text-xs text-blue-600 mt-1">Total Days</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('calcBtn').addEventListener('click', async () => {
+    const birth = document.getElementById('birthDate').value;
+    const end = document.getElementById('endDate').value;
+    if (!birth) return;
+    const form = new FormData();
+    form.append('birth_date', birth);
+    form.append('end_date', end);
+    const res = await fetch('/api/utility/age', { method: 'POST', body: form });
+    const data = await res.json();
+    if (data.error) return;
+    document.getElementById('years').textContent = data.years;
+    document.getElementById('months').textContent = data.months;
+    document.getElementById('days').textContent = data.days;
+    document.getElementById('totalMonths').textContent = data.total_months;
+    document.getElementById('totalDays').textContent = data.total_days;
+    document.getElementById('result').classList.remove('hidden');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Base64 Encoder / Decoder — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Base64 Encoder / Decoder</h1>
+    <p class="text-gray-500 text-sm">Encode text to Base64 or decode Base64 strings back to readable text.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-3xl">
+    <div class="flex gap-2 mb-4">
+        <button class="mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-purple-600 text-white" data-mode="encode">Encode</button>
+        <button class="mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-600" data-mode="decode">Decode</button>
+    </div>
+    <textarea id="input" rows="6" placeholder="Enter text to encode/decode..." class="w-full border border-gray-200 rounded-xl p-4 text-sm font-mono focus:border-purple-300 focus:ring-2 focus:ring-purple-100 resize-y"></textarea>
+    <button id="processBtn" class="w-full mt-3 bg-gradient-to-r from-purple-500 to-purple-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition">Encode</button>
+    <textarea id="output" rows="6" readonly placeholder="Result..." class="w-full mt-4 border border-gray-200 rounded-xl p-4 text-sm font-mono bg-gray-50 resize-y"></textarea>
+    <button onclick="copyResult()" class="mt-2 px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900 transition"><i class="fas fa-copy mr-1"></i> Copy</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let mode = 'encode';
+document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.className = 'mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-600');
+    btn.className = 'mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-purple-600 text-white';
+    document.getElementById('processBtn').textContent = mode === 'encode' ? 'Encode' : 'Decode';
+}));
+
+document.getElementById('processBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('text', document.getElementById('input').value);
+    form.append('action', mode);
+    const res = await fetch('/api/dev/base64', { method: 'POST', body: form });
+    const data = await res.json();
+    document.getElementById('output').value = data.error ? data.error : data.result;
+});
+
+function copyResult() { navigator.clipboard.writeText(document.getElementById('output').value); }
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+static/uploads/*
+!static/uploads/.gitkeep
+.env
+.DS_Store
+*.tmp
+.claude/
+.idea/
+.vscode/
+*.swp
+*.swo

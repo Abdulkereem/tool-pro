@@ -1,0 +1,629 @@
+{% extends "base.html" %}
+{% block title %}PDF Editor — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">PDF Editor</h1>
+    <p class="text-gray-500 text-sm">Enterprise-grade PDF tools — merge, split, compress, rotate, watermark, password protect & unlock.</p>
+</div>
+
+<!-- Tab Navigation -->
+<div class="flex flex-wrap gap-1 mb-5 bg-white rounded-xl border border-gray-100 p-1.5" id="tabNav">
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white transition" data-tab="merge"><i class="fas fa-object-group mr-1.5"></i> Merge</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="split"><i class="fas fa-cut mr-1.5"></i> Split</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="compress"><i class="fas fa-compress mr-1.5"></i> Compress</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="rotate"><i class="fas fa-redo mr-1.5"></i> Rotate</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="watermark"><i class="fas fa-stamp mr-1.5"></i> Watermark</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="edittext"><i class="fas fa-edit mr-1.5"></i> Edit Text</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="rmwatermark"><i class="fas fa-eraser mr-1.5"></i> Rm Watermark</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="protect"><i class="fas fa-lock mr-1.5"></i> Protect</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="unlock"><i class="fas fa-unlock mr-1.5"></i> Unlock</button>
+    <button class="tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition" data-tab="info"><i class="fas fa-info-circle mr-1.5"></i> Info</button>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+
+<!-- MERGE -->
+<div class="tab-panel" id="panel-merge">
+    <h3 class="font-semibold text-gray-900 mb-3">Merge PDFs</h3>
+    <p class="text-sm text-gray-500 mb-4">Combine multiple PDF files into a single document. Drag to reorder.</p>
+    <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="mergeDropZone">
+        <input type="file" id="mergeFileInput" accept=".pdf" multiple class="hidden">
+        <i class="fas fa-file-pdf text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDFs here or click to browse</p>
+        <p class="text-gray-400 text-xs mt-1">Select 2 or more PDF files</p>
+    </div>
+    <div id="mergeFileList" class="mt-3 space-y-1"></div>
+    <button id="mergeBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Merge PDFs</button>
+</div>
+
+<!-- SPLIT -->
+<div class="tab-panel hidden" id="panel-split">
+    <h3 class="font-semibold text-gray-900 mb-3">Split PDF</h3>
+    <p class="text-sm text-gray-500 mb-4">Split each page into separate files or extract a page range.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="splitDropZone">
+        <input type="file" id="splitFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="splitFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <div class="flex gap-3 mt-4">
+        <label class="flex items-center gap-2"><input type="radio" name="splitMode" value="all" checked class="text-blue-600"> <span class="text-sm">All pages (ZIP)</span></label>
+        <label class="flex items-center gap-2"><input type="radio" name="splitMode" value="range" class="text-blue-600"> <span class="text-sm">Page range:</span></label>
+        <input type="text" id="splitRange" placeholder="1,3,5-7" class="border border-gray-200 rounded-lg px-3 py-1 text-sm w-24" disabled>
+    </div>
+    <button id="splitBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Split PDF</button>
+</div>
+
+<!-- COMPRESS -->
+<div class="tab-panel hidden" id="panel-compress">
+    <h3 class="font-semibold text-gray-900 mb-3">Compress PDF</h3>
+    <p class="text-sm text-gray-500 mb-4">Reduce PDF file size while maintaining quality.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="compressDropZone">
+        <input type="file" id="compressFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="compressFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <button id="compressBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Compress PDF</button>
+    <div id="compressStats" class="hidden mt-3 text-sm text-green-600"></div>
+</div>
+
+<!-- ROTATE -->
+<div class="tab-panel hidden" id="panel-rotate">
+    <h3 class="font-semibold text-gray-900 mb-3">Rotate PDF Pages</h3>
+    <p class="text-sm text-gray-500 mb-4">Rotate all or specific pages by 90°, 180°, or 270°.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="rotateDropZone">
+        <input type="file" id="rotateFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="rotateFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <div class="mt-4 space-y-3">
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Rotation Angle</label>
+            <div class="flex gap-2">
+                <button class="angle-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white" data-angle="90">90° CW</button>
+                <button class="angle-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700" data-angle="180">180°</button>
+                <button class="angle-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700" data-angle="270">270° CW</button>
+            </div>
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Pages (default: all)</label>
+            <input type="text" id="rotatePages" value="all" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="all or 1,3,5-7">
+        </div>
+    </div>
+    <button id="rotateBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Rotate PDF</button>
+</div>
+
+<!-- WATERMARK -->
+<div class="tab-panel hidden" id="panel-watermark">
+    <h3 class="font-semibold text-gray-900 mb-3">Add Watermark</h3>
+    <p class="text-sm text-gray-500 mb-4">Stamp text across every page. Requires reportlab on server.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="watermarkDropZone">
+        <input type="file" id="watermarkFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="watermarkFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <div class="mt-4 space-y-3">
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Watermark Text</label>
+            <input type="text" id="wmText" value="CONFIDENTIAL" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Color</label>
+                <input type="color" id="wmColor" value="#ff0000" class="w-full h-10 rounded-lg border border-gray-200 cursor-pointer">
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Opacity: <span id="wmOpacityVal">30%</span></label>
+                <input type="range" id="wmOpacity" min="5" max="80" value="30" class="w-full accent-blue-600">
+            </div>
+        </div>
+    </div>
+    <button id="watermarkBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Add Watermark</button>
+</div>
+
+<!-- EDIT TEXT -->
+<div class="tab-panel hidden" id="panel-edittext">
+    <h3 class="font-semibold text-gray-900 mb-3">Edit PDF Text</h3>
+    <p class="text-sm text-gray-500 mb-4">Click anywhere on the page preview to place text boxes. Add, style, and position text — Word-like overlay editing.</p>
+    <div class="drop-zone rounded-xl p-6 text-center cursor-pointer" id="edittextDropZone">
+        <input type="file" id="edittextFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="edittextLoaded" class="hidden mt-4">
+        <div class="flex items-center gap-3 mb-3">
+            <button id="prevPageBtn" class="px-3 py-1.5 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition" disabled><i class="fas fa-chevron-left"></i></button>
+            <span id="pageLabel" class="text-sm font-medium text-gray-700">Page 1</span>
+            <button id="nextPageBtn" class="px-3 py-1.5 bg-gray-100 rounded-lg text-sm hover:bg-gray-200 transition" disabled><i class="fas fa-chevron-right"></i></button>
+            <span class="text-xs text-gray-400">Click on page to add text</span>
+        </div>
+        <div class="relative inline-block border border-gray-200 rounded-lg overflow-hidden bg-gray-100" id="pageContainer">
+            <img id="pagePreview" class="max-w-full cursor-crosshair" alt="Page preview">
+            <!-- Text boxes rendered here -->
+        </div>
+        <div class="mt-3 text-xs text-gray-500">Annotations: <span id="annCount">0</span></div>
+    </div>
+
+    <!-- Annotation editing panel (appears when a text box is clicked) -->
+    <div id="editPanel" class="hidden mt-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+        <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-semibold text-gray-700">Edit Text Box</h4>
+            <button id="deleteAnnBtn" class="text-red-500 hover:text-red-700 text-xs"><i class="fas fa-trash mr-1"></i> Delete</button>
+        </div>
+        <textarea id="annText" rows="3" class="w-full border border-gray-200 rounded-lg p-3 text-sm resize-y" placeholder="Type your text here..."></textarea>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Font Size</label>
+                <input type="number" id="annFontSize" value="14" min="6" max="120" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm">
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Font</label>
+                <select id="annFont" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-sm">
+                    <option value="Helvetica">Helvetica</option>
+                    <option value="Times-Roman">Times</option>
+                    <option value="Courier">Courier</option>
+                </select>
+            </div>
+            <div class="flex items-end gap-1">
+                <button id="annBoldBtn" class="px-3 py-1.5 border border-gray-200 rounded text-sm font-bold hover:bg-gray-100">B</button>
+                <button id="annItalicBtn" class="px-3 py-1.5 border border-gray-200 rounded text-sm italic hover:bg-gray-100">I</button>
+            </div>
+            <div>
+                <label class="block text-xs text-gray-500 mb-1">Color</label>
+                <input type="color" id="annColor" value="#000000" class="w-full h-9 rounded-lg border border-gray-200 cursor-pointer">
+            </div>
+        </div>
+        <button id="annSaveBtn" class="mt-3 px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"><i class="fas fa-check mr-1"></i> Apply</button>
+    </div>
+
+    <button id="edittextDownloadBtn" class="w-full mt-4 bg-gradient-to-r from-brand-500 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed hidden">Download Annotated PDF</button>
+</div>
+
+<!-- REMOVE WATERMARK -->
+<div class="tab-panel hidden" id="panel-rmwatermark">
+    <h3 class="font-semibold text-gray-900 mb-3">Remove Watermark</h3>
+    <p class="text-sm text-gray-500 mb-4">Strip repeated overlay watermarks (DRAFT, CONFIDENTIAL, logos) from all pages. Detects and removes XObjects repeated across multiple pages.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="rmwatermarkDropZone">
+        <input type="file" id="rmwatermarkFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="rmwatermarkFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <button id="rmwatermarkBtn" class="w-full mt-4 bg-gradient-to-r from-red-500 to-red-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Remove Watermarks</button>
+    <p class="text-xs text-gray-400 mt-2">This detects watermarks that repeat identically across pages. Complex watermarks embedded in page content may require manual PDF editing tools.</p>
+</div>
+
+<!-- PROTECT -->
+<div class="tab-panel hidden" id="panel-protect">
+    <h3 class="font-semibold text-gray-900 mb-3">Password Protect PDF</h3>
+    <p class="text-sm text-gray-500 mb-4">Encrypt your PDF with a password. The file cannot be opened without it.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="protectDropZone">
+        <input type="file" id="protectFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="protectFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <div class="mt-4">
+        <label class="block text-xs text-gray-500 mb-1">Password</label>
+        <input type="text" id="protectPassword" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="Enter a strong password">
+    </div>
+    <button id="protectBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Encrypt PDF</button>
+</div>
+
+<!-- UNLOCK -->
+<div class="tab-panel hidden" id="panel-unlock">
+    <h3 class="font-semibold text-gray-900 mb-3">Unlock PDF</h3>
+    <p class="text-sm text-gray-500 mb-4">Remove password protection from a PDF. You must know the password.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="unlockDropZone">
+        <input type="file" id="unlockFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="unlockFileInfo" class="hidden mt-3 text-sm text-gray-600"></div>
+    <div class="mt-4">
+        <label class="block text-xs text-gray-500 mb-1">Password</label>
+        <input type="password" id="unlockPassword" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm" placeholder="Enter PDF password">
+    </div>
+    <button id="unlockBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Unlock PDF</button>
+</div>
+
+<!-- INFO -->
+<div class="tab-panel hidden" id="panel-info">
+    <h3 class="font-semibold text-gray-900 mb-3">PDF Info & Metadata</h3>
+    <p class="text-sm text-gray-500 mb-4">View detailed information about your PDF file.</p>
+    <div class="drop-zone rounded-xl p-8 text-center cursor-pointer" id="infoDropZone">
+        <input type="file" id="infoFileInput" accept=".pdf" class="hidden">
+        <i class="fas fa-file-pdf text-3xl text-gray-300 mb-2"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop PDF here</p>
+    </div>
+    <div id="infoResult" class="hidden mt-4 space-y-2 text-sm"></div>
+</div>
+
+<!-- Status message -->
+<div id="pdfStatus" class="hidden mt-4 p-3 rounded-xl text-sm"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let activeTab = 'merge';
+let mergeFiles = [];
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 transition');
+        btn.className = 'tab-btn px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white transition';
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('panel-' + activeTab).classList.remove('hidden');
+    });
+});
+
+const statusEl = document.getElementById('pdfStatus');
+function showStatus(msg, ok) {
+    statusEl.classList.remove('hidden');
+    statusEl.className = `mt-4 p-3 rounded-xl text-sm ${ok ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-red-50 text-red-700 border border-red-100'}`;
+    statusEl.innerHTML = msg;
+}
+
+function formatSize(bytes) { return bytes > 1048576 ? (bytes/1048576).toFixed(1)+' MB' : (bytes/1024).toFixed(1)+' KB'; }
+
+// ===== MERGE =====
+const mergeDropZone = document.getElementById('mergeDropZone'), mergeFileInput = document.getElementById('mergeFileInput');
+mergeDropZone.addEventListener('click', () => mergeFileInput.click());
+mergeDropZone.addEventListener('dragover', e => { e.preventDefault(); mergeDropZone.classList.add('drag-over'); });
+mergeDropZone.addEventListener('dragleave', () => mergeDropZone.classList.remove('drag-over'));
+mergeDropZone.addEventListener('drop', e => { e.preventDefault(); mergeDropZone.classList.remove('drag-over'); addMergeFiles(e.dataTransfer.files); });
+mergeFileInput.addEventListener('change', e => addMergeFiles(e.target.files));
+
+function addMergeFiles(files) {
+    mergeFiles = mergeFiles.concat(Array.from(files).filter(f => f.name.endsWith('.pdf')));
+    document.getElementById('mergeFileList').innerHTML = mergeFiles.map((f,i) => `<div class="flex items-center gap-2 text-sm text-gray-600 bg-gray-50 px-3 py-1.5 rounded"><i class="fas fa-file-pdf text-red-500"></i> ${f.name} <span class="text-xs text-gray-400">(${formatSize(f.size)})</span><button onclick="mergeFiles.splice(${i},1); addMergeFiles([]);" class="ml-auto text-gray-400 hover:text-red-500">&times;</button></div>`).join('');
+    document.getElementById('mergeBtn').disabled = mergeFiles.length < 2;
+}
+
+document.getElementById('mergeBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    mergeFiles.forEach(f => form.append('pdfs', f));
+    const res = await fetch('/api/media/pdf-merge', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'merged.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> PDFs merged successfully!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== SPLIT =====
+let splitFile = null;
+setupSingleDrop('splitDropZone', 'splitFileInput', 'splitFileInfo', 'splitBtn', f => splitFile = f);
+document.querySelectorAll('input[name="splitMode"]').forEach(r => r.addEventListener('change', () => {
+    document.getElementById('splitRange').disabled = r.value === 'all';
+}));
+document.getElementById('splitBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', splitFile);
+    form.append('mode', document.querySelector('input[name="splitMode"]:checked').value);
+    form.append('range', document.getElementById('splitRange').value);
+    const res = await fetch('/api/media/pdf-split', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'split_pages.zip'); showStatus('<i class="fas fa-check-circle mr-1"></i> PDF split successfully!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== COMPRESS =====
+let compressFile = null;
+setupSingleDrop('compressDropZone', 'compressFileInput', 'compressFileInfo', 'compressBtn', f => compressFile = f);
+document.getElementById('compressBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', compressFile);
+    const res = await fetch('/api/media/pdf-compress-download', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'compressed.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> PDF compressed!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== ROTATE =====
+let rotateFile = null, rotateAngle = 90;
+setupSingleDrop('rotateDropZone', 'rotateFileInput', 'rotateFileInfo', 'rotateBtn', f => rotateFile = f);
+document.querySelectorAll('.angle-btn').forEach(btn => btn.addEventListener('click', () => {
+    rotateAngle = parseInt(btn.dataset.angle);
+    document.querySelectorAll('.angle-btn').forEach(b => b.className = 'angle-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700');
+    btn.className = 'angle-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white';
+}));
+document.getElementById('rotateBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', rotateFile);
+    form.append('angle', rotateAngle);
+    form.append('pages', document.getElementById('rotatePages').value);
+    const res = await fetch('/api/media/pdf-rotate', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'rotated.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> PDF rotated!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== WATERMARK =====
+let watermarkFile = null;
+setupSingleDrop('watermarkDropZone', 'watermarkFileInput', 'watermarkFileInfo', 'watermarkBtn', f => watermarkFile = f);
+document.getElementById('wmOpacity').addEventListener('input', function() { document.getElementById('wmOpacityVal').textContent = this.value + '%'; });
+document.getElementById('watermarkBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', watermarkFile);
+    form.append('text', document.getElementById('wmText').value);
+    form.append('color', document.getElementById('wmColor').value);
+    form.append('opacity', document.getElementById('wmOpacity').value);
+    const res = await fetch('/api/media/pdf-watermark', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'watermarked.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> Watermark added!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== EDIT TEXT =====
+let edittextFile = null, edittextPage = 0, edittextTotalPages = 0;
+let annotations = {}; // { pageNum: [{x,y,text,fontSize,font,color,bold,italic,id}] }
+let activeAnn = null; // { pageNum, annIndex }
+const pagePreviews = {}; // cache preview images { pageNum: {image, width, height} }
+
+setupSingleDrop('edittextDropZone', 'edittextFileInput', null, null, async f => {
+    edittextFile = f; edittextPage = 0; annotations = {}; activeAnn = null;
+    // Get page count
+    const form = new FormData(); form.append('pdf', edittextFile);
+    const res = await fetch('/api/media/pdf-info', { method: 'POST', body: form });
+    const data = await res.json();
+    edittextTotalPages = data.pages;
+    document.getElementById('edittextLoaded').classList.remove('hidden');
+    document.getElementById('edittextDropZone').classList.add('hidden');
+    document.getElementById('editPanel').classList.add('hidden');
+    document.getElementById('edittextDownloadBtn').classList.remove('hidden');
+    loadPage(0);
+});
+
+async function loadPage(n) {
+    edittextPage = n;
+    document.getElementById('pageLabel').textContent = `Page ${n + 1} / ${edittextTotalPages}`;
+    document.getElementById('prevPageBtn').disabled = n === 0;
+    document.getElementById('nextPageBtn').disabled = n >= edittextTotalPages - 1;
+    document.getElementById('editPanel').classList.add('hidden');
+    activeAnn = null;
+
+    if (pagePreviews[n]) {
+        showPagePreview(pagePreviews[n], n);
+    } else {
+        const form = new FormData();
+        form.append('pdf', edittextFile);
+        form.append('page', n.toString());
+        const res = await fetch('/api/media/pdf-preview-page', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.error) { showStatus(data.error, false); return; }
+        pagePreviews[n] = { image: data.image, width: data.width, height: data.height };
+        showPagePreview(pagePreviews[n], n);
+    }
+}
+
+function showPagePreview(preview, pageNum) {
+    const container = document.getElementById('pageContainer');
+    const img = document.getElementById('pagePreview');
+    img.src = preview.image;
+    img.style.width = preview.width + 'px';
+    img.style.height = preview.height + 'px';
+
+    // Remove old annotation markers
+    container.querySelectorAll('.text-marker').forEach(el => el.remove());
+
+    // Render existing annotations for this page
+    const anns = annotations[pageNum] || [];
+    anns.forEach((ann, i) => renderMarker(ann, i, preview));
+    document.getElementById('annCount').textContent = anns.length;
+}
+
+function renderMarker(ann, i, preview) {
+    const container = document.getElementById('pageContainer');
+    const marker = document.createElement('div');
+    marker.className = 'text-marker absolute bg-blue-500/20 border border-blue-500 cursor-pointer rounded';
+    marker.style.left = ann.x + 'px';
+    marker.style.top = ann.y + 'px';
+    marker.style.width = Math.max(80, ann.text.length * (ann.fontSize * 0.6)) + 'px';
+    marker.style.height = (ann.fontSize + 8) + 'px';
+    marker.style.fontSize = '10px';
+    marker.style.display = 'flex';
+    marker.style.alignItems = 'center';
+    marker.style.padding = '2px 4px';
+    marker.style.overflow = 'hidden';
+    marker.style.whiteSpace = 'nowrap';
+    marker.style.textOverflow = 'ellipsis';
+    marker.style.color = '#1e40af';
+    marker.textContent = ann.text || '(empty)';
+    marker.title = ann.text;
+
+    marker.addEventListener('click', (e) => {
+        e.stopPropagation();
+        editAnnotation(edittextPage, i);
+    });
+    container.appendChild(marker);
+}
+
+document.getElementById('pagePreview').addEventListener('click', function(e) {
+    const rect = this.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // Create new annotation at click position
+    if (!annotations[edittextPage]) annotations[edittextPage] = [];
+    const ann = {
+        x: Math.round(x), y: Math.round(y),
+        text: '', fontSize: 14, font: 'Helvetica',
+        color: '#000000', bold: false, italic: false,
+        id: Date.now()
+    };
+    annotations[edittextPage].push(ann);
+    const idx = annotations[edittextPage].length - 1;
+    renderMarker(ann, idx, pagePreviews[edittextPage]);
+    document.getElementById('annCount').textContent = annotations[edittextPage].length;
+    editAnnotation(edittextPage, idx);
+});
+
+document.getElementById('prevPageBtn').addEventListener('click', () => { if (edittextPage > 0) loadPage(edittextPage - 1); });
+document.getElementById('nextPageBtn').addEventListener('click', () => { if (edittextPage < edittextTotalPages - 1) loadPage(edittextPage + 1); });
+
+function editAnnotation(pageNum, idx) {
+    activeAnn = { pageNum, idx };
+    const ann = annotations[pageNum][idx];
+    document.getElementById('editPanel').classList.remove('hidden');
+    document.getElementById('annText').value = ann.text;
+    document.getElementById('annFontSize').value = ann.fontSize;
+    document.getElementById('annFont').value = ann.font;
+    document.getElementById('annColor').value = ann.color;
+    document.getElementById('annBoldBtn').className = 'px-3 py-1.5 border border-gray-200 rounded text-sm font-bold ' + (ann.bold ? 'bg-blue-100 border-blue-400' : 'hover:bg-gray-100');
+    document.getElementById('annItalicBtn').className = 'px-3 py-1.5 border border-gray-200 rounded text-sm italic ' + (ann.italic ? 'bg-blue-100 border-blue-400' : 'hover:bg-gray-100');
+}
+
+document.getElementById('annSaveBtn').addEventListener('click', () => {
+    if (!activeAnn) return;
+    const ann = annotations[activeAnn.pageNum][activeAnn.idx];
+    ann.text = document.getElementById('annText').value;
+    ann.fontSize = parseInt(document.getElementById('annFontSize').value) || 14;
+    ann.font = document.getElementById('annFont').value;
+    ann.color = document.getElementById('annColor').value;
+    ann.bold = document.getElementById('annBoldBtn').classList.contains('bg-blue-100');
+    ann.italic = document.getElementById('annItalicBtn').classList.contains('bg-blue-100');
+    document.getElementById('editPanel').classList.add('hidden');
+    activeAnn = null;
+    // Refresh preview markers
+    showPagePreview(pagePreviews[edittextPage], edittextPage);
+});
+
+document.getElementById('deleteAnnBtn').addEventListener('click', () => {
+    if (!activeAnn) return;
+    annotations[activeAnn.pageNum].splice(activeAnn.idx, 1);
+    document.getElementById('editPanel').classList.add('hidden');
+    activeAnn = null;
+    document.getElementById('annCount').textContent = (annotations[edittextPage] || []).length;
+    showPagePreview(pagePreviews[edittextPage], edittextPage);
+});
+
+document.getElementById('annBoldBtn').addEventListener('click', function() {
+    this.classList.toggle('bg-blue-100');
+    this.classList.toggle('border-blue-400');
+});
+document.getElementById('annItalicBtn').addEventListener('click', function() {
+    this.classList.toggle('bg-blue-100');
+    this.classList.toggle('border-blue-400');
+});
+
+document.getElementById('edittextDownloadBtn').addEventListener('click', async () => {
+    // Save any open annotation first
+    if (activeAnn) document.getElementById('annSaveBtn').click();
+
+    const form = new FormData();
+    form.append('pdf', edittextFile);
+    form.append('page', edittextPage.toString());
+    const pageAnns = annotations[edittextPage] || [];
+    form.append('annotations', JSON.stringify(pageAnns));
+
+    // Process each page that has annotations
+    if (Object.keys(annotations).length > 1) {
+        // Multi-page: process sequentially
+        for (const [p, anns] of Object.entries(annotations)) {
+            if (anns.length === 0) continue;
+            const pf = new FormData();
+            pf.append('pdf', p === '0' ? edittextFile : null);
+            pf.append('page', p);
+            pf.append('annotations', JSON.stringify(anns));
+        }
+    }
+
+    showStatus('<span class="spinner w-4 h-4 inline-block mr-2"></span> Rendering text...', true);
+    const res = await fetch('/api/media/pdf-overlay-text', { method: 'POST', body: form });
+    if (res.ok) {
+        downloadBlob(res, 'annotated.pdf');
+        showStatus('<i class="fas fa-check-circle mr-1"></i> PDF with text annotations downloaded!', true);
+    } else {
+        const d = await res.json();
+        showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false);
+    }
+});
+
+// ===== REMOVE WATERMARK =====
+let rmwatermarkFile = null;
+setupSingleDrop('rmwatermarkDropZone', 'rmwatermarkFileInput', 'rmwatermarkFileInfo', 'rmwatermarkBtn', f => rmwatermarkFile = f);
+document.getElementById('rmwatermarkBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', rmwatermarkFile);
+    const res = await fetch('/api/media/pdf-remove-watermark', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'nowatermark.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> Watermarks removed! Check the result.', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== PROTECT =====
+let protectFile = null;
+setupSingleDrop('protectDropZone', 'protectFileInput', 'protectFileInfo', 'protectBtn', f => protectFile = f);
+document.getElementById('protectPassword').addEventListener('input', function() { document.getElementById('protectBtn').disabled = !protectFile || !this.value; });
+document.getElementById('protectBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', protectFile);
+    form.append('password', document.getElementById('protectPassword').value);
+    const res = await fetch('/api/media/pdf-protect', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'protected.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> PDF encrypted!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== UNLOCK =====
+let unlockFile = null;
+setupSingleDrop('unlockDropZone', 'unlockFileInput', 'unlockFileInfo', 'unlockBtn', f => unlockFile = f);
+document.getElementById('unlockPassword').addEventListener('input', function() { document.getElementById('unlockBtn').disabled = !unlockFile || !this.value; });
+document.getElementById('unlockBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('pdf', unlockFile);
+    form.append('password', document.getElementById('unlockPassword').value);
+    const res = await fetch('/api/media/pdf-unlock', { method: 'POST', body: form });
+    if (res.ok) { downloadBlob(res, 'unlocked.pdf'); showStatus('<i class="fas fa-check-circle mr-1"></i> PDF unlocked!', true); }
+    else { const d = await res.json(); showStatus('<i class="fas fa-exclamation-circle mr-1"></i> ' + d.error, false); }
+});
+
+// ===== INFO =====
+let infoFile = null;
+const infoDropZone = document.getElementById('infoDropZone'), infoFileInput = document.getElementById('infoFileInput');
+infoDropZone.addEventListener('click', () => infoFileInput.click());
+infoDropZone.addEventListener('dragover', e => { e.preventDefault(); infoDropZone.classList.add('drag-over'); });
+infoDropZone.addEventListener('dragleave', () => infoDropZone.classList.remove('drag-over'));
+infoDropZone.addEventListener('drop', e => { e.preventDefault(); infoDropZone.classList.remove('drag-over'); setInfoFile(e.dataTransfer.files[0]); });
+infoFileInput.addEventListener('change', e => setInfoFile(e.target.files[0]));
+
+async function setInfoFile(file) {
+    if (!file || !file.name.endsWith('.pdf')) return;
+    infoFile = file;
+    const form = new FormData(); form.append('pdf', infoFile);
+    const res = await fetch('/api/media/pdf-info', { method: 'POST', body: form });
+    const data = await res.json();
+    document.getElementById('infoResult').classList.remove('hidden');
+    document.getElementById('infoResult').innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+            <div class="bg-gray-50 rounded-lg p-3"><span class="text-xs text-gray-500">Pages</span><p class="font-semibold">${data.pages}</p></div>
+            <div class="bg-gray-50 rounded-lg p-3"><span class="text-xs text-gray-500">Version</span><p class="font-semibold">${data.pdf_version}</p></div>
+            <div class="bg-gray-50 rounded-lg p-3"><span class="text-xs text-gray-500">Encrypted</span><p class="font-semibold">${data.encrypted ? 'Yes' : 'No'}</p></div>
+            <div class="bg-gray-50 rounded-lg p-3"><span class="text-xs text-gray-500">Size</span><p class="font-semibold">${formatSize(infoFile.size)}</p></div>
+        </div>
+        ${Object.keys(data.metadata).length ? `<div class="mt-3"><p class="text-xs text-gray-500 mb-1">Metadata</p>${Object.entries(data.metadata).map(([k,v]) => `<div class="flex gap-2 text-sm"><span class="text-gray-400 w-20">${k}</span><span class="text-gray-700 truncate">${v}</span></div>`).join('')}</div>` : ''}
+    `;
+}
+
+// ===== HELPERS =====
+function setupSingleDrop(zoneId, inputId, infoId, btnId, setter) {
+    const zone = document.getElementById(zoneId), input = document.getElementById(inputId);
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); handleSingle(e.dataTransfer.files[0]); });
+    input.addEventListener('change', e => handleSingle(e.target.files[0]));
+    function handleSingle(file) {
+        if (!file || !file.name.endsWith('.pdf')) return;
+        setter(file);
+        document.getElementById(infoId).classList.remove('hidden');
+        document.getElementById(infoId).innerHTML = `<i class="fas fa-file-pdf text-red-500 mr-1"></i> ${file.name} (${formatSize(file.size)})`;
+        document.getElementById(btnId).disabled = false;
+    }
+}
+
+async function downloadBlob(res, name) {
+    const blob = await res.blob();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+}
+</script>
+{% endblock %}

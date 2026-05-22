@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}JSON Formatter — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">JSON Formatter</h1>
+    <p class="text-gray-500 text-sm">Format, validate, and prettify your JSON data. Detects invalid JSON and shows errors.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-3xl">
+    <textarea id="jsonInput" rows="10" placeholder='{"hello": "world"}' class="w-full border border-gray-200 rounded-xl p-4 text-sm font-mono focus:border-purple-300 focus:ring-2 focus:ring-purple-100 resize-y"></textarea>
+    <div class="flex gap-2 mt-3">
+        <button id="formatBtn" class="px-4 py-2 bg-purple-600 text-white text-sm font-semibold rounded-lg hover:bg-purple-700 transition"><i class="fas fa-align-left mr-1"></i> Format</button>
+        <button id="minifyBtn" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition"><i class="fas fa-compress mr-1"></i> Minify</button>
+        <button id="sortBtn" class="px-4 py-2 bg-gray-200 text-gray-700 text-sm font-semibold rounded-lg hover:bg-gray-300 transition"><i class="fas fa-sort-alpha-down mr-1"></i> Sort Keys</button>
+    </div>
+    <div id="validation" class="hidden mt-3 p-3 rounded-xl text-sm"></div>
+    <textarea id="jsonOutput" rows="10" readonly placeholder="Formatted JSON will appear here..." class="w-full mt-3 border border-gray-200 rounded-xl p-4 text-sm font-mono bg-gray-50 resize-y"></textarea>
+    <button onclick="copyResult()" class="mt-2 px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900 transition"><i class="fas fa-copy mr-1"></i> Copy</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function process(action) {
+    const form = new FormData();
+    form.append('json', document.getElementById('jsonInput').value);
+    form.append('action', action);
+    const res = await fetch('/api/dev/json-formatter', { method: 'POST', body: form });
+    const data = await res.json();
+    const val = document.getElementById('validation');
+    val.classList.remove('hidden');
+    if (data.valid) {
+        val.className = 'hidden';
+        document.getElementById('jsonOutput').value = data.result;
+    } else {
+        val.className = 'mt-3 p-3 rounded-xl text-sm bg-red-50 text-red-700 border border-red-100';
+        val.textContent = data.error;
+    }
+}
+document.getElementById('formatBtn').addEventListener('click', () => process('format'));
+document.getElementById('minifyBtn').addEventListener('click', () => process('minify'));
+document.getElementById('sortBtn').addEventListener('click', () => process('sort'));
+function copyResult() { navigator.clipboard.writeText(document.getElementById('jsonOutput').value); }
+</script>
+{% endblock %}

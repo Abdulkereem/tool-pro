@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Social Media Downloader — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Social Media Downloader</h1>
+    <p class="text-gray-500 text-sm">Download videos, audio & images from YouTube, Instagram, TikTok, Twitter/X, Facebook, and more.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+    <div class="flex flex-wrap gap-2 mb-5">
+        <span class="px-3 py-1 bg-red-50 text-red-700 rounded-full text-xs font-semibold"><i class="fab fa-youtube mr-1"></i> YouTube</span>
+        <span class="px-3 py-1 bg-pink-50 text-pink-700 rounded-full text-xs font-semibold"><i class="fab fa-instagram mr-1"></i> Instagram</span>
+        <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-semibold"><i class="fab fa-tiktok mr-1"></i> TikTok</span>
+        <span class="px-3 py-1 bg-sky-50 text-sky-700 rounded-full text-xs font-semibold"><i class="fab fa-twitter mr-1"></i> Twitter/X</span>
+        <span class="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold"><i class="fab fa-facebook mr-1"></i> Facebook</span>
+    </div>
+
+    <label class="block text-sm font-semibold text-gray-700 mb-2">Paste URL</label>
+    <div class="flex gap-3">
+        <input type="url" id="urlInput" placeholder="https://www.youtube.com/watch?v=... or https://www.instagram.com/p/..." class="flex-1 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-blue-300 focus:ring-2 focus:ring-blue-100">
+        <button id="fetchBtn" class="bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-blue-700 transition flex items-center gap-2 flex-shrink-0"><i class="fas fa-search"></i> Fetch</button>
+    </div>
+
+    <div id="info" class="hidden mt-5 p-4 bg-gray-50 rounded-xl">
+        <div class="flex gap-4">
+            <img id="thumb" class="w-40 h-24 rounded-lg object-cover" alt="Thumbnail">
+            <div class="flex-1 min-w-0">
+                <h3 id="vidTitle" class="font-semibold text-gray-900 truncate"></h3>
+                <p id="vidMeta" class="text-sm text-gray-500 mt-1"></p>
+                <p id="vidDesc" class="text-xs text-gray-400 mt-1 line-clamp-2"></p>
+            </div>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+            <div id="formatGroup" class="flex items-center gap-2">
+                <select id="formatSelect" class="border border-gray-200 rounded-lg px-3 py-2 text-sm"></select>
+            </div>
+            <button id="dlVideoBtn" class="bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold px-5 py-2 rounded-lg hover:opacity-90 transition text-sm"><i class="fas fa-video mr-1"></i> Video</button>
+            <button id="dlAudioBtn" class="bg-gradient-to-r from-green-500 to-green-700 text-white font-semibold px-5 py-2 rounded-lg hover:opacity-90 transition text-sm"><i class="fas fa-music mr-1"></i> MP3 Audio</button>
+            <button id="dlImageBtn" class="bg-gradient-to-r from-purple-500 to-purple-700 text-white font-semibold px-5 py-2 rounded-lg hover:opacity-90 transition text-sm"><i class="fas fa-image mr-1"></i> Thumbnail</button>
+        </div>
+    </div>
+    <div id="error" class="hidden mt-4 p-3 bg-red-50 border border-red-100 rounded-xl text-red-600 text-sm"></div>
+    <div id="status" class="hidden mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-600 text-sm"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const urlInput = document.getElementById('urlInput'), fetchBtn = document.getElementById('fetchBtn'),
+      info = document.getElementById('info'), error = document.getElementById('error'),
+      status = document.getElementById('status');
+let mediaInfo = null;
+
+fetchBtn.addEventListener('click', async () => {
+    const url = urlInput.value.trim();
+    if (!url) { showError('Please enter a URL'); return; }
+    fetchBtn.disabled = true; fetchBtn.innerHTML = '<span class="spinner w-4 h-4"></span> Fetching...';
+    error.classList.add('hidden'); info.classList.add('hidden');
+    try {
+        const form = new FormData(); form.append('url', url);
+        const res = await fetch('/api/media/social-info', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        mediaInfo = data;
+        document.getElementById('thumb').src = data.thumbnail;
+        document.getElementById('vidTitle').textContent = data.title;
+        const dur = data.duration ? `${Math.floor(data.duration/60)}:${String(data.duration%60).padStart(2,'0')}` : '';
+        document.getElementById('vidMeta').textContent = [data.uploader, dur, data.platform].filter(Boolean).join(' · ');
+        document.getElementById('vidDesc').textContent = data.description || '';
+
+        const select = document.getElementById('formatSelect');
+        if (data.formats.length) {
+            select.innerHTML = data.formats.map(f => `<option value="${f.format_id}">${f.resolution} · ${f.ext} (${(f.filesize/1048576).toFixed(1)}MB)</option>`).join('');
+            document.getElementById('formatGroup').classList.remove('hidden');
+        } else {
+            document.getElementById('formatGroup').classList.add('hidden');
+        }
+        info.classList.remove('hidden');
+    } catch(e) { showError(e.message); }
+    fetchBtn.disabled = false; fetchBtn.innerHTML = '<i class="fas fa-search"></i> Fetch';
+});
+
+document.getElementById('dlVideoBtn').addEventListener('click', () => startDownload('video'));
+document.getElementById('dlAudioBtn').addEventListener('click', () => startDownload('audio'));
+document.getElementById('dlImageBtn').addEventListener('click', () => startDownload('image'));
+
+async function startDownload(type) {
+    if (!mediaInfo) return;
+    const form = new FormData();
+    form.append('url', urlInput.value.trim());
+    form.append('type', type);
+    form.append('format', document.getElementById('formatSelect').value || 'best');
+    status.classList.remove('hidden');
+    status.innerHTML = '<span class="spinner w-4 h-4 inline-block mr-2"></span> Downloading...';
+    try {
+        const res = await fetch('/api/media/social-download', { method: 'POST', body: form });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+        const blob = await res.blob();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+        const exts = { video: 'mp4', audio: 'mp3', image: 'jpg' };
+        a.download = (mediaInfo.title || 'download') + '.' + exts[type]; a.click();
+        status.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Download complete!';
+    } catch(e) { showError(e.message); status.classList.add('hidden'); }
+}
+
+function showError(msg) { error.textContent = msg; error.classList.remove('hidden'); }
+</script>
+{% endblock %}

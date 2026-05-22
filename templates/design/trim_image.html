@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Trim Image — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Trim Image</h1>
+    <p class="text-gray-500 text-sm">Auto-crop transparent whitespace around an image. Ideal after background removal or for cleaning up PNGs with empty space.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Image</label>
+        <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+            <i class="fas fa-cloud-upload-alt text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm font-medium">Drop image here or click to browse</p>
+            <p class="text-gray-400 text-xs mt-1">PNG, JPEG, WEBP — transparent PNGs work best</p>
+        </div>
+        <div id="preview" class="hidden mt-4">
+            <img id="previewImg" class="max-h-48 rounded-lg mx-auto" alt="Preview">
+        </div>
+        <button id="trimBtn" class="w-full mt-4 bg-gradient-to-r from-brand-500 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2" disabled>
+            <i class="fas fa-crop-alt"></i> Trim Whitespace
+        </button>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-700 text-sm">RESULT</h3>
+            <button id="downloadBtn" class="hidden text-xs text-brand-600 hover:text-brand-700 font-medium"><i class="fas fa-download mr-1"></i> Download PNG</button>
+        </div>
+        <div id="resultPlaceholder" class="rounded-xl bg-gray-50 h-80 flex items-center justify-center border border-dashed border-gray-200">
+            <p class="text-gray-400 text-sm">Trimmed image will appear here</p>
+        </div>
+        <div id="dimensions" class="hidden mt-3 text-xs text-gray-500 text-center"></div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'),
+      trimBtn = document.getElementById('trimBtn'), preview = document.getElementById('preview'),
+      previewImg = document.getElementById('previewImg'), resultPlaceholder = document.getElementById('resultPlaceholder'),
+      downloadBtn = document.getElementById('downloadBtn'), dimensions = document.getElementById('dimensions');
+let selectedFile = null;
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    selectedFile = file; trimBtn.disabled = false;
+    const reader = new FileReader();
+    reader.onload = e => { previewImg.src = e.target.result; preview.classList.remove('hidden'); };
+    reader.readAsDataURL(file);
+}
+
+trimBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    trimBtn.disabled = true;
+    trimBtn.innerHTML = '<span class="spinner w-4 h-4"></span> Trimming...';
+    const form = new FormData();
+    form.append('image', selectedFile);
+    try {
+        const res = await fetch('/api/design/trim-image', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        resultPlaceholder.innerHTML = `<img src="${data.image}" class="max-h-80 max-w-full rounded-lg mx-auto" style="background: repeating-conic-gradient(#f0f0f0 0% 25%, transparent 0% 50%) 50%/20px 20px;" id="resultImg">`;
+        dimensions.classList.remove('hidden');
+        dimensions.innerHTML = `<i class="fas fa-compress-arrows-alt mr-1"></i> ${data.original} → <b>${data.trimmed}</b>`;
+        downloadBtn.classList.remove('hidden');
+        downloadBtn.onclick = () => { const a = document.createElement('a'); a.href = data.image; a.download = 'trimmed.png'; a.click(); };
+    } catch(e) { resultPlaceholder.innerHTML = `<p class="text-red-500 text-sm">${e.message}</p>`; }
+    trimBtn.disabled = false;
+    trimBtn.innerHTML = '<i class="fas fa-crop-alt"></i> Trim Whitespace';
+});
+</script>
+{% endblock %}

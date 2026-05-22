@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Background Remover — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Background Remover</h1>
+    <p class="text-gray-500 text-sm">Upload an image and remove its background instantly using AI. Optionally trim the result to remove whitespace.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Image</label>
+        <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+            <i class="fas fa-cloud-upload-alt text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm font-medium">Drop image here or click to browse</p>
+            <p class="text-gray-400 text-xs mt-1">PNG, JPEG, WEBP — Max 10MB</p>
+        </div>
+        <div id="preview" class="hidden mt-4">
+            <img id="previewImg" class="max-h-48 rounded-lg mx-auto" alt="Preview">
+        </div>
+        <label class="flex items-center gap-2 mt-4 cursor-pointer">
+            <input type="checkbox" id="trimCheck" class="w-4 h-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500">
+            <span class="text-sm text-gray-600">Trim whitespace after removal</span>
+        </label>
+        <button id="processBtn" class="w-full mt-4 bg-gradient-to-r from-brand-500 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2" disabled>
+            <i class="fas fa-magic"></i> Remove Background
+        </button>
+    </div>
+    <div class="bg-white rounded-xl border border-gray-100 p-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-gray-700 text-sm">RESULT</h3>
+            <button id="downloadBtn" class="hidden text-xs text-brand-600 hover:text-brand-700 font-medium"><i class="fas fa-download mr-1"></i> Download PNG</button>
+        </div>
+        <div id="resultPlaceholder" class="rounded-xl bg-gray-50 h-80 flex items-center justify-center border border-dashed border-gray-200">
+            <p class="text-gray-400 text-sm">Processed image will appear here</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'),
+      processBtn = document.getElementById('processBtn'), preview = document.getElementById('preview'),
+      previewImg = document.getElementById('previewImg'), trimCheck = document.getElementById('trimCheck'),
+      resultPlaceholder = document.getElementById('resultPlaceholder'), downloadBtn = document.getElementById('downloadBtn');
+let selectedFile = null;
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    selectedFile = file; processBtn.disabled = false;
+    const reader = new FileReader();
+    reader.onload = e => { previewImg.src = e.target.result; preview.classList.remove('hidden'); };
+    reader.readAsDataURL(file);
+}
+
+processBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    processBtn.disabled = true;
+    processBtn.innerHTML = '<span class="spinner w-4 h-4"></span> Processing...';
+    const form = new FormData();
+    form.append('image', selectedFile);
+    form.append('trim', trimCheck.checked);
+    try {
+        const res = await fetch('/api/design/bg-remover', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        resultPlaceholder.innerHTML = `<img src="${data.image}" class="max-h-80 max-w-full rounded-lg mx-auto" style="background: repeating-conic-gradient(#f0f0f0 0% 25%, transparent 0% 50%) 50%/20px 20px;" id="resultImg">`;
+        downloadBtn.classList.remove('hidden');
+        downloadBtn.onclick = () => { const a = document.createElement('a'); a.href = data.image; a.download = 'no-bg.png'; a.click(); };
+    } catch(e) { resultPlaceholder.innerHTML = `<p class="text-red-500 text-sm">${e.message}</p>`; }
+    processBtn.disabled = false;
+    processBtn.innerHTML = '<i class="fas fa-magic"></i> Remove Background';
+});
+</script>
+{% endblock %}

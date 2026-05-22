@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Color Palette Generator — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Color Palette Generator</h1>
+    <p class="text-gray-500 text-sm">Extract the dominant colors from any image. Click a color to copy its hex code.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+    <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Image</label>
+    <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" class="hidden">
+        <i class="fas fa-cloud-upload-alt text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop image here or click to browse</p>
+    </div>
+    <div id="preview" class="hidden mt-4"><img id="previewImg" class="max-h-48 rounded-lg mx-auto" alt="Preview"></div>
+    <div class="mt-3">
+        <label class="block text-xs text-gray-500 mb-1">Number of Colors</label>
+        <select id="colorCount" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+            <option value="4">4 colors</option><option value="6" selected>6 colors</option><option value="8">8 colors</option><option value="10">10 colors</option>
+        </select>
+    </div>
+    <button id="extractBtn" class="w-full mt-4 bg-gradient-to-r from-brand-500 to-purple-600 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Extract Palette</button>
+    <div id="palette" class="flex flex-wrap gap-2 mt-5"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'),
+      extractBtn = document.getElementById('extractBtn'), preview = document.getElementById('preview'),
+      previewImg = document.getElementById('previewImg'), palette = document.getElementById('palette');
+let selectedFile = null;
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) { if (!file || !file.type.startsWith('image/')) return; selectedFile = file; extractBtn.disabled = false; const r = new FileReader(); r.onload = e => { previewImg.src = e.target.result; preview.classList.remove('hidden'); }; r.readAsDataURL(file); }
+
+extractBtn.addEventListener('click', async () => {
+    if (!selectedFile) return;
+    extractBtn.disabled = true; extractBtn.innerHTML = '<span class="spinner w-4 h-4"></span> Extracting...';
+    const form = new FormData();
+    form.append('image', selectedFile);
+    form.append('count', document.getElementById('colorCount').value);
+    try {
+        const res = await fetch('/api/design/color-palette', { method: 'POST', body: form });
+        const data = await res.json();
+        palette.innerHTML = data.palette.map((c, i) => `
+            <div class="flex-1 min-w-[100px] cursor-pointer group" onclick="copyColor('${c.hex}')">
+                <div class="h-20 rounded-xl shadow-sm" style="background:${c.rgb}"></div>
+                <p class="text-xs text-center mt-1 font-mono text-gray-600 group-hover:text-brand-600">${c.hex} <span class="text-gray-400">${c.count}</span></p>
+            </div>`).join('');
+    } catch(e) { palette.innerHTML = `<p class="text-red-500 text-sm">${e.message}</p>`; }
+    extractBtn.disabled = false; extractBtn.innerHTML = 'Extract Palette';
+});
+
+function copyColor(hex) {
+    navigator.clipboard.writeText(hex).then(() => {
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-5 right-5 bg-gray-900 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50';
+        toast.textContent = `Copied ${hex}!`;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2000);
+    });
+}
+</script>
+{% endblock %}

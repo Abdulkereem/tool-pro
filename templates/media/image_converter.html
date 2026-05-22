@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Image Converter — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Image Converter</h1>
+    <p class="text-gray-500 text-sm">Convert images between PNG, JPEG, WEBP, BMP, GIF, and ICO formats. Batch processing supported.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+    <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Images</label>
+    <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone">
+        <input type="file" id="fileInput" accept="image/*" multiple class="hidden">
+        <i class="fas fa-cloud-upload-alt text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-500 text-sm font-medium">Drop images here or click to browse</p>
+        <p class="text-gray-400 text-xs mt-1">Supports PNG, JPEG, WEBP, BMP, GIF</p>
+    </div>
+    <div id="fileList" class="mt-3 flex flex-wrap gap-2"></div>
+    <div class="grid grid-cols-2 gap-3 mt-4">
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Convert To</label>
+            <select id="targetFormat" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                <option value="png">PNG</option><option value="jpeg">JPEG</option><option value="webp">WEBP</option><option value="bmp">BMP</option><option value="gif">GIF</option><option value="ico">ICO</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Quality (JPEG/WEBP only)</label>
+            <input type="number" id="quality" value="90" min="10" max="100" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+        </div>
+    </div>
+    <button id="convertBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Convert & Download</button>
+    <div id="status" class="hidden mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-600 text-sm"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let selectedFiles = [];
+const dropZone = document.getElementById('dropZone'), fileInput = document.getElementById('fileInput'),
+      convertBtn = document.getElementById('convertBtn'), fileList = document.getElementById('fileList'),
+      status = document.getElementById('status');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+
+function handleFiles(files) {
+    selectedFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+    convertBtn.disabled = selectedFiles.length === 0;
+    fileList.innerHTML = selectedFiles.map(f => `<span class="text-xs bg-gray-100 px-2 py-1 rounded">${f.name}</span>`).join('');
+}
+
+convertBtn.addEventListener('click', async () => {
+    const target = document.getElementById('targetFormat').value;
+    status.classList.remove('hidden');
+    for (let i = 0; i < selectedFiles.length; i++) {
+        const f = selectedFiles[i];
+        status.innerHTML = `<span class="spinner w-4 h-4 inline-block mr-2"></span> Converting ${i+1}/${selectedFiles.length}: ${f.name}`;
+        const form = new FormData();
+        form.append('image', f);
+        form.append('format', target);
+        form.append('quality', document.getElementById('quality').value);
+        try {
+            const res = await fetch('/api/media/image-converter', { method: 'POST', body: form });
+            if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url;
+            const name = f.name.replace(/\.[^.]+$/, '') + '.' + target;
+            a.download = name; a.click();
+            URL.revokeObjectURL(url);
+        } catch(e) { status.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i> ${e.message}`; return; }
+    }
+    status.innerHTML = `<i class="fas fa-check-circle mr-1"></i> Converted ${selectedFiles.length} file(s) successfully!`;
+});
+</script>
+{% endblock %}

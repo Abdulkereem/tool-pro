@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}PDF Converter — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">PDF Converter</h1>
+    <p class="text-gray-500 text-sm">Convert images to PDF or extract PDF pages as images.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-2xl">
+    <div class="flex gap-2 mb-5">
+        <button class="mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white" data-mode="images-to-pdf">Images → PDF</button>
+        <button class="mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-600" data-mode="pdf-to-images">PDF → Images</button>
+    </div>
+
+    <div id="modeImagesToPdf">
+        <label class="block text-sm font-semibold text-gray-700 mb-3">Upload Images (multiple allowed)</label>
+        <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone1">
+            <input type="file" id="fileInput1" accept="image/*" multiple class="hidden">
+            <i class="fas fa-images text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm font-medium">Drop images here or click to browse</p>
+        </div>
+        <div id="imageList" class="mt-3 flex flex-wrap gap-2"></div>
+        <button id="convertToPdfBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Convert to PDF</button>
+    </div>
+
+    <div id="modePdfToImages" class="hidden">
+        <label class="block text-sm font-semibold text-gray-700 mb-3">Upload PDF</label>
+        <div class="drop-zone rounded-xl p-10 text-center cursor-pointer" id="dropZone2">
+            <input type="file" id="fileInput2" accept=".pdf" class="hidden">
+            <i class="fas fa-file-pdf text-4xl text-gray-300 mb-3"></i>
+            <p class="text-gray-500 text-sm font-medium">Drop PDF here or click to browse</p>
+        </div>
+        <div class="mt-3">
+            <label class="block text-xs text-gray-500 mb-1">Output Image Format</label>
+            <select id="pdfOutFormat" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm">
+                <option value="png">PNG</option><option value="jpeg">JPEG</option>
+            </select>
+        </div>
+        <button id="convertToImgBtn" class="w-full mt-4 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold py-3 px-6 rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>Convert to Images (ZIP)</button>
+    </div>
+
+    <div id="status" class="hidden mt-4 p-3 bg-blue-50 border border-blue-100 rounded-xl text-blue-600 text-sm"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let mode = 'images-to-pdf', selectedImages = [], selectedPdf = null;
+
+document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+    mode = btn.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.className = 'mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-600');
+    btn.className = 'mode-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white';
+    document.getElementById('modeImagesToPdf').classList.toggle('hidden', mode !== 'images-to-pdf');
+    document.getElementById('modePdfToImages').classList.toggle('hidden', mode !== 'pdf-to-images');
+}));
+
+setupDrop('dropZone1', 'fileInput1', files => {
+    selectedImages = Array.from(files);
+    document.getElementById('imageList').innerHTML = selectedImages.map((f,i) => `<span class="text-xs bg-gray-100 px-2 py-1 rounded">${f.name}</span>`).join('');
+    document.getElementById('convertToPdfBtn').disabled = selectedImages.length === 0;
+});
+
+setupDrop('dropZone2', 'fileInput2', files => {
+    selectedPdf = files[0];
+    document.getElementById('convertToImgBtn').disabled = !selectedPdf;
+});
+
+function setupDrop(zoneId, inputId, handler) {
+    const zone = document.getElementById(zoneId), input = document.getElementById(inputId);
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); handler(e.dataTransfer.files); });
+    input.addEventListener('change', e => handler(e.target.files));
+}
+
+document.getElementById('convertToPdfBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('direction', 'images-to-pdf');
+    selectedImages.forEach(f => form.append('images', f));
+    await submitForm(form);
+});
+
+document.getElementById('convertToImgBtn').addEventListener('click', async () => {
+    const form = new FormData();
+    form.append('direction', 'pdf-to-images');
+    form.append('pdf', selectedPdf);
+    form.append('output_format', document.getElementById('pdfOutFormat').value);
+    await submitForm(form);
+});
+
+async function submitForm(form) {
+    const status = document.getElementById('status');
+    status.classList.remove('hidden');
+    status.innerHTML = '<span class="spinner w-4 h-4 inline-block mr-2"></span> Converting...';
+    try {
+        const res = await fetch('/api/media/pdf-converter', { method: 'POST', body: form });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.error); }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url;
+        a.download = mode === 'images-to-pdf' ? 'converted.pdf' : 'pdf_pages.zip';
+        a.click();
+        status.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Download started!';
+    } catch(e) { status.innerHTML = `<i class="fas fa-exclamation-circle mr-1"></i> ${e.message}`; status.classList.add('text-red-600'); }
+}
+</script>
+{% endblock %}

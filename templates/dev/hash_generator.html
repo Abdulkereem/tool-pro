@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Hash Generator — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Hash Generator</h1>
+    <p class="text-gray-500 text-sm">Generate MD5, SHA1, SHA256, and SHA512 hashes from any text input.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-3xl">
+    <textarea id="input" rows="4" placeholder="Enter text to hash..." class="w-full border border-gray-200 rounded-xl p-4 text-sm font-mono focus:border-purple-300 focus:ring-2 focus:ring-purple-100 resize-y"></textarea>
+    <div class="flex flex-wrap gap-2 mt-3">
+        <button class="hash-btn px-4 py-2 rounded-lg text-sm font-semibold bg-purple-600 text-white" data-algo="md5">MD5</button>
+        <button class="hash-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-purple-50" data-algo="sha1">SHA1</button>
+        <button class="hash-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-purple-50" data-algo="sha256">SHA256</button>
+        <button class="hash-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-purple-50" data-algo="sha512">SHA512</button>
+    </div>
+    <div class="mt-4">
+        <label class="block text-xs text-gray-500 mb-1" id="algoLabel">MD5 Hash</label>
+        <div class="flex gap-2">
+            <input type="text" id="hashOutput" readonly class="flex-1 border border-gray-200 rounded-lg px-3 py-2.5 text-sm font-mono bg-gray-50">
+            <button onclick="copyResult()" class="px-4 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-900 transition"><i class="fas fa-copy"></i></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let algo = 'md5';
+document.querySelectorAll('.hash-btn').forEach(btn => btn.addEventListener('click', async () => {
+    algo = btn.dataset.algo;
+    document.querySelectorAll('.hash-btn').forEach(b => b.className = 'hash-btn px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-purple-50');
+    btn.className = 'hash-btn px-4 py-2 rounded-lg text-sm font-semibold bg-purple-600 text-white';
+    document.getElementById('algoLabel').textContent = algo.toUpperCase() + ' Hash';
+    await generate();
+}));
+
+document.getElementById('input').addEventListener('input', generate);
+
+async function generate() {
+    const form = new FormData();
+    form.append('text', document.getElementById('input').value);
+    form.append('algorithm', algo);
+    const res = await fetch('/api/dev/hash', { method: 'POST', body: form });
+    const data = await res.json();
+    document.getElementById('hashOutput').value = data.hash || '';
+}
+function copyResult() { navigator.clipboard.writeText(document.getElementById('hashOutput').value); }
+</script>
+{% endblock %}

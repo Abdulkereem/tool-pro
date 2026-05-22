@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Unit Converter — Tool Pro{% endblock %}
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="text-sm text-brand-600 hover:text-brand-700"><i class="fas fa-arrow-left mr-1"></i> All Tools</a>
+    <h1 class="text-2xl font-bold text-gray-900 mt-2">Unit Converter</h1>
+    <p class="text-gray-500 text-sm">Convert between length, weight, temperature, volume, and speed units.</p>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-100 p-6 max-w-xl">
+    <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Category</label>
+        <select id="category" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
+            <option value="length">Length</option><option value="weight">Weight</option><option value="temperature">Temperature</option><option value="volume">Volume</option><option value="speed">Speed</option>
+        </select>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mt-4">
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">From</label>
+            <input type="number" id="fromValue" value="1" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm">
+            <select id="fromUnit" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mt-2"></select>
+        </div>
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-1">To</label>
+            <input type="number" id="toValue" readonly class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm bg-gray-50">
+            <select id="toUnit" class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mt-2"></select>
+        </div>
+    </div>
+    <button id="swapBtn" class="mt-3 px-4 py-2 bg-gray-100 text-gray-600 text-sm rounded-lg hover:bg-gray-200 transition"><i class="fas fa-exchange-alt mr-1"></i> Swap</button>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const units = {
+    length: ['m','km','cm','mm','ft','in','yd','mi'],
+    weight: ['kg','g','mg','lb','oz','ton'],
+    temperature: ['c','f','k'],
+    volume: ['l','ml','gal','qt','pt','cup','fl_oz'],
+    speed: ['m/s','km/h','mph','knot']
+};
+const labels = {
+    m:'Meter', km:'Kilometer', cm:'Centimeter', mm:'Millimeter', ft:'Foot', in:'Inch', yd:'Yard', mi:'Mile',
+    kg:'Kilogram', g:'Gram', mg:'Milligram', lb:'Pound', oz:'Ounce', ton:'Metric Ton',
+    c:'Celsius', f:'Fahrenheit', k:'Kelvin',
+    l:'Liter', ml:'Milliliter', gal:'US Gallon', qt:'Quart', pt:'Pint', cup:'Cup', 'fl_oz':'Fluid Ounce',
+    'm/s':'Meters/sec', 'km/h':'KM/hour', mph:'Miles/hour', knot:'Knots'
+};
+
+const category = document.getElementById('category'), fromUnit = document.getElementById('fromUnit'),
+      toUnit = document.getElementById('toUnit'), fromValue = document.getElementById('fromValue'),
+      toValue = document.getElementById('toValue');
+
+function populateUnits() {
+    const cat = category.value;
+    fromUnit.innerHTML = toUnit.innerHTML = units[cat].map(u => `<option value="${u}">${labels[u]}</option>`).join('');
+    fromUnit.value = units[cat][0];
+    toUnit.value = units[cat][Math.min(1, units[cat].length-1)];
+    convert();
+}
+
+async function convert() {
+    const form = new FormData();
+    form.append('value', fromValue.value);
+    form.append('from_unit', fromUnit.value);
+    form.append('to_unit', toUnit.value);
+    form.append('category', category.value);
+    const res = await fetch('/api/utility/convert', { method: 'POST', body: form });
+    const data = await res.json();
+    toValue.value = data.result;
+}
+
+category.addEventListener('change', populateUnits);
+fromUnit.addEventListener('change', convert);
+toUnit.addEventListener('change', convert);
+fromValue.addEventListener('input', convert);
+
+document.getElementById('swapBtn').addEventListener('click', () => {
+    const tmp = fromUnit.value; fromUnit.value = toUnit.value; toUnit.value = tmp;
+    convert();
+});
+
+populateUnits();
+</script>
+{% endblock %}

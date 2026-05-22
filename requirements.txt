@@ -1,0 +1,14 @@
+flask
+flask-cors
+rembg
+onnxruntime
+pillow
+numpy
+yt-dlp
+qrcode
+img2pdf
+pdf2image
+pikepdf
+markdown
+python-docx
+reportlab
